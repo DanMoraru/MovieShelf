@@ -1,0 +1,32 @@
+# Builds MovieShelf on a GitHub-hosted Mac for every push and pull request,
+# so compile errors show up even if you're not on a Mac.
+name: iOS Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build for iOS Simulator
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project MovieShelf.xcodeproj \
+            -target MovieShelf \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tee build.log
+
+      - name: Show errors
+        if: failure()
+        run: grep -E "error:|warning: .*deprecated" build.log | sort -u | head -100 || true
